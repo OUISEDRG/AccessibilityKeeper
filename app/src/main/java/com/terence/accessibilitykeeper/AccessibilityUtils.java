@@ -112,7 +112,7 @@ public final class AccessibilityUtils {
             if (component == null) continue;
             try {
                 ServiceInfo si = pm.getServiceInfo(component,
-                        PackageManager.GET_META_DATA | PackageManager.MATCH_DISABLED_COMPONENTS);
+                        PackageManager.GET_META_DATA);
                 if (!Manifest.permission.BIND_ACCESSIBILITY_SERVICE.equals(si.permission)) continue;
                 ResolveInfo ri = new ResolveInfo();
                 ri.serviceInfo = si;

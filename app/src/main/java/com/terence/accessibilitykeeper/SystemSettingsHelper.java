@@ -43,50 +43,38 @@ public final class SystemSettingsHelper {
         safeStart(context, intent, fallback);
     }
 
-    public static void openHyperOsBatterySettings(Context context) {
-        String label = context.getApplicationInfo().loadLabel(context.getPackageManager()).toString();
+    private static boolean isXiaomiFamily() {
+        String brand = Build.BRAND.toLowerCase(java.util.Locale.ROOT);
+        String manufacturer = Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT);
+        return manufacturer.contains("xiaomi") || brand.equals("xiaomi")
+                || brand.equals("redmi") || brand.equals("poco");
+    }
 
-        // HyperOS changes this private activity between releases. v0.1.3 only checked
-        // resolveActivity() and then started it directly; some builds still throw a
-        // SecurityException at launch. v0.1.6 wraps every launch and safely falls back.
-        Intent perApp = new Intent();
-        perApp.setComponent(new ComponentName(
-                "com.miui.powerkeeper",
-                "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"));
-        perApp.putExtra("package_name", context.getPackageName());
-        perApp.putExtra("package_label", label);
-        if (tryStart(context, perApp)) return;
-
-        Intent powerSettings = new Intent();
-        powerSettings.setComponent(new ComponentName(
-                "com.miui.securitycenter",
-                "com.miui.powercenter.PowerSettings"));
-        if (tryStart(context, powerSettings)) return;
-
-        // Stable fallback: never crash the keeper if Xiaomi blocks its private page.
-        if (tryStart(context, appDetailsIntent(context))) {
-            Toast.makeText(context,
-                    "此 HyperOS 无法直接打开电池策略，请在此页进入电池/省电并设为「无限制」",
-                    Toast.LENGTH_LONG).show();
-            return;
+    public static void openBackgroundSettings(Context context) {
+        // OEM-specific shortcuts are optional. Standard app details always work as fallback.
+        if (isXiaomiFamily()) {
+            Intent perApp = new Intent().setComponent(new ComponentName(
+                    "com.miui.powerkeeper",
+                    "com.miui.powerkeeper.ui.HiddenAppsConfigActivity"));
+            perApp.putExtra("package_name", context.getPackageName());
+            perApp.putExtra("package_label", context.getApplicationInfo()
+                    .loadLabel(context.getPackageManager()).toString());
+            if (tryStart(context, perApp)) return;
         }
-        safeStart(context, new Intent(Settings.ACTION_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
+        Toast.makeText(context, "请进入应用耗电管理，允许后台运行或选择不限制。",
+                Toast.LENGTH_LONG).show();
+        safeStart(context, appDetailsIntent(context), new Intent(Settings.ACTION_SETTINGS));
     }
 
     public static void openAutoStartSettings(Context context) {
-        Intent autoStart = new Intent();
-        autoStart.setComponent(new ComponentName(
-                "com.miui.securitycenter",
-                "com.miui.permcenter.autostart.AutoStartManagementActivity"));
-        if (tryStart(context, autoStart)) return;
-
-        Intent permissionsEditor = new Intent();
-        permissionsEditor.setComponent(new ComponentName(
-                "com.miui.securitycenter",
-                "com.miui.permcenter.permissions.PermissionsEditorActivity"));
-        permissionsEditor.putExtra("extra_pkgname", context.getPackageName());
-        if (tryStart(context, permissionsEditor)) return;
-
+        if (isXiaomiFamily()) {
+            Intent autoStart = new Intent().setComponent(new ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity"));
+            if (tryStart(context, autoStart)) return;
+        }
+        Toast.makeText(context, "如系统提供自启动管理，请允许本应用自启动；没有该选项可跳过。",
+                Toast.LENGTH_LONG).show();
         safeStart(context, appDetailsIntent(context), new Intent(Settings.ACTION_SETTINGS));
     }
 

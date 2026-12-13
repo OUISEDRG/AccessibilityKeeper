@@ -10,7 +10,13 @@
 - 不默认勾选新增服务，仍由用户自行选择守护对象。
 - 保留原包名。不同签名的 APK 不能覆盖安装，升级前请保留原配置。
 
-以下为上游原始说明。
+## 通用 Android 适配
+
+适用于 Android 8.0 及以上的设计目标，不限定手机品牌。Android 标准无障碍设置、电池优化白名单及应用详情为通用入口；小米/红米/POCO 的专用页面仅在识别到对应品牌时尝试。其他系统（ColorOS、OriginOS、One UI、MagicOS 等）通过应用详情手动配置，未提供自启动选项的系统可跳过。后台与自启动的厂商开关由用户确认，不伪造检测结果。
+
+已移除 MyGesture 默认选中与优先排序，所有应用均由用户自主选择。不同系统的实际后台限制仍需真机验证。
+
+以下为上游原始说明（历史版本与小米专用内容仅供参考）。
 
 
 [![Latest Release](https://img.shields.io/github/v/release/Terence0816/AccessibilityKeeper?style=for-the-badge&label=Latest)](https://github.com/Terence0816/AccessibilityKeeper/releases/latest)

@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
     private static final String GRANT_COMMAND =
             "adb shell pm grant com.terence.accessibilitykeeper android.permission.WRITE_SECURE_SETTINGS";
     private static final String GITHUB_URL =
-            "https://github.com/Terence0816/AccessibilityKeeper";
+            "https://github.com/OUISEDRG/AccessibilityKeeper";
 
     private LinearLayout servicesContainer;
     private TextView permissionStatusText;
@@ -85,7 +85,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.checkNowButton).setOnClickListener(v -> checkNow());
         findViewById(R.id.openAccessibilityButton).setOnClickListener(v -> openAccessibilitySettings());
         findViewById(R.id.requestBatteryExemptionButton).setOnClickListener(v -> SystemSettingsHelper.requestIgnoreBatteryOptimizations(this));
-        findViewById(R.id.openHyperOsBatteryButton).setOnClickListener(v -> SystemSettingsHelper.openHyperOsBatterySettings(this));
+        findViewById(R.id.openHyperOsBatteryButton).setOnClickListener(v -> SystemSettingsHelper.openBackgroundSettings(this));
         findViewById(R.id.openAutoStartButton).setOnClickListener(v -> SystemSettingsHelper.openAutoStartSettings(this));
         findViewById(R.id.openNotificationButton).setOnClickListener(v -> SystemSettingsHelper.openNotificationSettings(this));
         findViewById(R.id.openGithubButton).setOnClickListener(v -> openGithub());
@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
         boolean guardEnabled = Prefs.isGuardEnabled(this);
         boolean guardRunning = GuardService.isRunning();
         if (guardRunning) {
-            setSystemStatus(sysGuardServiceStatus, "✓ 前景守护服务运行中", R.color.success);
+            setSystemStatus(sysGuardServiceStatus, "✓ 前台守护服务运行中", R.color.success);
         } else if (guardEnabled) {
             setSystemStatus(sysGuardServiceStatus, "⚠ 已激活，服务正在启动或曾被系统停止", R.color.warning);
         } else {
@@ -176,10 +176,10 @@ public class MainActivity extends Activity {
         });
 
         setSystemStatus(sysHyperOsBatteryStatus,
-                hyperOsBatteryConfirmed ? "✓ 已确认设为「无限制」" : "⚠ 设置后请勾选「我已设置」",
+                hyperOsBatteryConfirmed ? "✓ 已手动确认允许后台运行" : "⚠ 请检查系统设置，完成后勾选",
                 hyperOsBatteryConfirmed ? R.color.success : R.color.warning);
         setSystemStatus(sysAutoStartStatus,
-                autoStartConfirmed ? "✓ 已确认打开" : "⚠ 设置后请勾选「我已设置」",
+                autoStartConfirmed ? "✓ 已手动确认或无需设置" : "⚠ 请检查系统设置，完成后勾选",
                 autoStartConfirmed ? R.color.success : R.color.warning);
 
         boolean notifications = SystemSettingsHelper.areNotificationsEnabled(this);
@@ -222,11 +222,10 @@ public class MainActivity extends Activity {
         List<AccessibilityUtils.ServiceEntry> services = new ArrayList<>(AccessibilityUtils.getInstalledServiceEntries(this));
         PackageManager pm = getPackageManager();
 
-        // MyGesture first, then other user-installed apps, then system services.
-        services.sort(Comparator.comparingInt((AccessibilityUtils.ServiceEntry entry) -> {
-            if ("me.hisn.mygesture".equalsIgnoreCase(entry.packageName)) return 0;
-            return entry.systemApp ? 2 : 1;
-        }).thenComparing(entry -> entry.label, String.CASE_INSENSITIVE_ORDER));
+        // User-installed services first, then system services, sorted by label.
+        services.sort(Comparator.comparingInt((AccessibilityUtils.ServiceEntry entry) ->
+                entry.systemApp ? 1 : 0)
+                .thenComparing(entry -> entry.label, String.CASE_INSENSITIVE_ORDER));
 
         if (services.isEmpty()) {
             TextView empty = new TextView(this);
@@ -239,16 +238,6 @@ public class MainActivity extends Activity {
         }
 
         Set<String> selected = Prefs.getSelected(this);
-        if (selected.isEmpty()) {
-            for (AccessibilityUtils.ServiceEntry entry : services) {
-                if ("me.hisn.mygesture".equalsIgnoreCase(entry.packageName)) {
-                    selected.add(entry.id);
-                    Prefs.setSelected(this, selected);
-                    break;
-                }
-            }
-        }
-
         AccessibilityUtils.BoundState boundState = AccessibilityUtils.getBoundState(this);
 
         LayoutInflater inflater = LayoutInflater.from(this);

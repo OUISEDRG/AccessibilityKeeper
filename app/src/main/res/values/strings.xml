@@ -41,8 +41,8 @@
     <string name="sys_write_secure">系统修改权限</string>
     <string name="sys_guard_service">守护服务</string>
     <string name="sys_android_battery">Android 电池优化</string>
-    <string name="sys_hyperos_battery">系统电池策略</string>
-    <string name="sys_autostart">自动启动</string>
+    <string name="sys_hyperos_battery">后台运行限制（按系统设置）</string>
+    <string name="sys_autostart">自启动（如系统提供）</string>
     <string name="sys_notifications">通知权限</string>
     <string name="sys_recent_lock_hint">最近任务锁定：建议手动锁定本应用，降低被一键清理掉的概率。</string>
     <string name="set_now">设置</string>
@@ -51,9 +51,9 @@
     <string name="about_title">关于</string>
     <string name="about_app_name">无障碍守护（Accessibility Keeper）</string>
     <string name="about_version">版本：v0.1.6</string>
-    <string name="about_developer">开发者：Terence0816</string>
+    <string name="about_developer">原作者：Terence0816</string>
     <string name="about_description">用来守护用户指定的 Android 无障碍服务，并在服务被系统关闭或失效时协助自动恢复。</string>
-    <string name="about_github">GitHub：Terence0816/AccessibilityKeeper</string>
+    <string name="about_github">GitHub：OUISEDRG/AccessibilityKeeper</string>
     <string name="open_github">打开 GitHub</string>
     <string name="github_open_failed">无法打开 GitHub 链接</string>
 </resources>
