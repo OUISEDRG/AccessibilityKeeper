@@ -76,11 +76,11 @@ public final class Prefs {
     }
 
     public static synchronized void addRestore(Context c, List<String> labels) {
-        addRepairEvent(c, "恢復開關", labels);
+        addRepairEvent(c, "恢复开关", labels);
     }
 
     public static synchronized void addRestart(Context c, List<String> labels) {
-        addRepairEvent(c, "失效重啟", labels);
+        addRepairEvent(c, "失效重启", labels);
     }
 
     // Backward-compatible entry point used by older code/data.

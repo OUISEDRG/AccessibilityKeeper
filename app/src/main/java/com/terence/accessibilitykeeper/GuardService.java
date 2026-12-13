@@ -31,7 +31,7 @@ public class GuardService extends Service {
     private static final int NOTIFICATION_ID = 1001;
 
     // An accessibility service can be enabled in Settings but no longer bound to Android's
-    // AccessibilityManager. HyperOS then often shows "無法運作". Wait for two consecutive
+    // AccessibilityManager. HyperOS then often shows "无法运行". Wait for two consecutive
     // failed health checks before toggling it, so normal short binding transitions are ignored.
     private static final int UNBOUND_STRIKES_TO_RESTART = 2;
     private static final long RESTART_COOLDOWN_MS = 5 * 60 * 1000L;

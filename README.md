@@ -1,3 +1,17 @@
+# 无障碍守护 v0.1.6（简体中文增强版）
+
+基于 [Terence0816/AccessibilityKeeper](https://github.com/Terence0816/AccessibilityKeeper) 的个人 Fork。保留原项目功能与作者署名。
+
+## 本版更新
+
+- 增加 Android Remote Control MCP 和 GKD 的显式应用可见性声明。
+- 合并系统已启用服务、已绑定服务及原有扫描结果，并校验无障碍服务组件权限。
+- 应用界面、提示和修复记录改为简体中文。
+- 不默认勾选新增服务，仍由用户自行选择守护对象。
+- 保留原包名。不同签名的 APK 不能覆盖安装，升级前请保留原配置。
+
+以下为上游原始说明。
+
 
 [![Latest Release](https://img.shields.io/github/v/release/Terence0816/AccessibilityKeeper?style=for-the-badge&label=Latest)](https://github.com/Terence0816/AccessibilityKeeper/releases/latest)
 [![Total Downloads](https://img.shields.io/github/downloads/Terence0816/AccessibilityKeeper/total?style=for-the-badge&label=Downloads)](https://github.com/Terence0816/AccessibilityKeeper/releases)
@@ -10,7 +24,7 @@ Android / HyperOS 輔助功能服務守護工具。
 
 當使用者指定的 Accessibility Service 被系統關閉，或系統設定中雖然仍顯示為「開啟」，但服務實際上已經失效時，Accessibility Keeper 會持續檢查並嘗試自動恢復。
 
-> 目前版本：**v0.1.5**
+> 目前版本：**v0.1.6**
 
 ---
 

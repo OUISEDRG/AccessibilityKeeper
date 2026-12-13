@@ -137,22 +137,22 @@ public class MainActivity extends Activity {
     private void updateSystemGuardSettings() {
         boolean writeSecure = AccessibilityUtils.hasWriteSecureSettings(this);
         setSystemStatus(sysWriteSecureStatus,
-                writeSecure ? "✓ 已授權" : "✕ 尚未授權",
+                writeSecure ? "✓ 已授权" : "✕ 尚未授权",
                 writeSecure ? R.color.success : R.color.danger);
 
         boolean guardEnabled = Prefs.isGuardEnabled(this);
         boolean guardRunning = GuardService.isRunning();
         if (guardRunning) {
-            setSystemStatus(sysGuardServiceStatus, "✓ 前景守護服務執行中", R.color.success);
+            setSystemStatus(sysGuardServiceStatus, "✓ 前景守护服务运行中", R.color.success);
         } else if (guardEnabled) {
-            setSystemStatus(sysGuardServiceStatus, "⚠ 已啟用，服務正在啟動或曾被系統停止", R.color.warning);
+            setSystemStatus(sysGuardServiceStatus, "⚠ 已激活，服务正在启动或曾被系统停止", R.color.warning);
         } else {
-            setSystemStatus(sysGuardServiceStatus, "⚠ 守護目前停止", R.color.warning);
+            setSystemStatus(sysGuardServiceStatus, "⚠ 守护目前停止", R.color.warning);
         }
 
         boolean batteryIgnored = SystemSettingsHelper.isIgnoringBatteryOptimizations(this);
         setSystemStatus(sysBatteryStatus,
-                batteryIgnored ? "✓ 已排除 Android 電池最佳化" : "⚠ 尚未排除 Android 電池最佳化",
+                batteryIgnored ? "✓ 已排除 Android 电池优化" : "⚠ 尚未排除 Android 电池优化",
                 batteryIgnored ? R.color.success : R.color.warning);
 
         // HyperOS/MIUI does not expose a reliable public API for reading its per-app
@@ -176,10 +176,10 @@ public class MainActivity extends Activity {
         });
 
         setSystemStatus(sysHyperOsBatteryStatus,
-                hyperOsBatteryConfirmed ? "✓ 已確認設為「無限制」" : "⚠ 設定後請勾選「我已設定」",
+                hyperOsBatteryConfirmed ? "✓ 已确认设为「无限制」" : "⚠ 设置后请勾选「我已设置」",
                 hyperOsBatteryConfirmed ? R.color.success : R.color.warning);
         setSystemStatus(sysAutoStartStatus,
-                autoStartConfirmed ? "✓ 已確認開啟" : "⚠ 設定後請勾選「我已設定」",
+                autoStartConfirmed ? "✓ 已确认打开" : "⚠ 设置后请勾选「我已设置」",
                 autoStartConfirmed ? R.color.success : R.color.warning);
 
         boolean notifications = SystemSettingsHelper.areNotificationsEnabled(this);
@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
             notifications = false;
         }
         setSystemStatus(sysNotificationStatus,
-                notifications ? "✓ 已允許" : "⚠ 尚未允許",
+                notifications ? "✓ 已允许" : "⚠ 尚未允许",
                 notifications ? R.color.success : R.color.warning);
     }
 
@@ -347,7 +347,7 @@ public class MainActivity extends Activity {
     private void checkNow() {
         AccessibilityUtils.RepairResult result = AccessibilityUtils.restoreSelected(this, Prefs.getSelected(this));
         if (result.needsPermission) {
-            Toast.makeText(this, "請先使用 ADB 授權 WRITE_SECURE_SETTINGS", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "请先使用 ADB 授权 WRITE_SECURE_SETTINGS", Toast.LENGTH_LONG).show();
         } else {
             // Also check the real bound/running state. This catches HyperOS cases where the
             // switch is still ON but Settings shows the service as unable to operate.
@@ -373,12 +373,12 @@ public class MainActivity extends Activity {
             }
 
             if (!result.restartedLabels.isEmpty()) {
-                Toast.makeText(this, "偵測到失效，已自動關閉再開啟：" +
+                Toast.makeText(this, "检测到失效，已自动关闭再打开：" +
                         String.join(", ", result.restartedLabels), Toast.LENGTH_LONG).show();
             } else if (result.repaired) {
-                Toast.makeText(this, "已恢復：" + String.join(", ", result.missingLabels), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "已恢复：" + String.join(", ", result.missingLabels), Toast.LENGTH_LONG).show();
             } else {
-                Toast.makeText(this, "檢查完成，已守護項目目前正常", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "检查完成，已守护项目目前正常", Toast.LENGTH_SHORT).show();
             }
         }
         if (Prefs.isGuardEnabled(this)) startGuardService(null);
@@ -395,7 +395,7 @@ public class MainActivity extends Activity {
                 startService(intent);
             }
         } catch (Exception e) {
-            Toast.makeText(this, "無法啟動守護服務：" + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "无法启动守护服务：" + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 

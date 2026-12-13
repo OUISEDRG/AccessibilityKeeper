@@ -105,6 +105,36 @@ public final class AccessibilityUtils {
             // Keep results from AccessibilityManager if OEM blocks PackageManager query.
         }
 
+        // OEM scans may omit services whose switches are already enabled.
+        // Resolve each component through PackageManager, never trust a raw setting alone.
+        for (String enabledId : splitEnabled(getEnabledRaw(context))) {
+            ComponentName component = ComponentName.unflattenFromString(enabledId);
+            if (component == null) continue;
+            try {
+                ServiceInfo si = pm.getServiceInfo(component,
+                        PackageManager.GET_META_DATA | PackageManager.MATCH_DISABLED_COMPONENTS);
+                if (!Manifest.permission.BIND_ACCESSIBILITY_SERVICE.equals(si.permission)) continue;
+                ResolveInfo ri = new ResolveInfo();
+                ri.serviceInfo = si;
+                addResolveInfo(pm, merged, ri, enabledId);
+            } catch (PackageManager.NameNotFoundException | SecurityException ignored) {
+                // Stale or invisible components are not safe to add.
+            }
+        }
+
+        // Merge the bound-service list as a third independent discovery source.
+        if (am != null) {
+            try {
+                for (AccessibilityServiceInfo info : am.getEnabledAccessibilityServiceList(
+                        AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
+                    if (info == null) continue;
+                    addResolveInfo(pm, merged, info.getResolveInfo(), info.getId());
+                }
+            } catch (RuntimeException ignored) {
+                // Other discovery sources remain available.
+            }
+        }
+
         return new ArrayList<>(merged.values());
     }
 

@@ -8,6 +8,9 @@
         </intent>
         <!-- Explicit fallback for the primary app this keeper is intended to protect. -->
         <package android:name="me.hisn.mygesture" />
+        <!-- Explicit visibility fallback for services missing from OEM scans. -->
+        <package android:name="com.danielealbano.androidremotecontrolmcp" />
+        <package android:name="li.songe.gkd" />
         <package android:name="com.miui.securitycenter" />
         <package android:name="com.miui.powerkeeper" />
     </queries>

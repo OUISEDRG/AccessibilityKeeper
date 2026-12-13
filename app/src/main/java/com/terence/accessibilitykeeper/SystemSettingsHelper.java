@@ -48,7 +48,7 @@ public final class SystemSettingsHelper {
 
         // HyperOS changes this private activity between releases. v0.1.3 only checked
         // resolveActivity() and then started it directly; some builds still throw a
-        // SecurityException at launch. v0.1.5 wraps every launch and safely falls back.
+        // SecurityException at launch. v0.1.6 wraps every launch and safely falls back.
         Intent perApp = new Intent();
         perApp.setComponent(new ComponentName(
                 "com.miui.powerkeeper",
@@ -66,7 +66,7 @@ public final class SystemSettingsHelper {
         // Stable fallback: never crash the keeper if Xiaomi blocks its private page.
         if (tryStart(context, appDetailsIntent(context))) {
             Toast.makeText(context,
-                    "此 HyperOS 無法直接開啟電池策略，請在此頁進入電池/省電並設為「無限制」",
+                    "此 HyperOS 无法直接打开电池策略，请在此页进入电池/省电并设为「无限制」",
                     Toast.LENGTH_LONG).show();
             return;
         }
