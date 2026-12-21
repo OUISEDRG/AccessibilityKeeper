@@ -3,6 +3,7 @@
 
     <!-- Android 11+ package visibility: expose apps that implement AccessibilityService. -->
     <queries>
+        <package android:name="moe.shizuku.privileged.api" />
         <intent>
             <action android:name="android.accessibilityservice.AccessibilityService" />
         </intent>
@@ -23,15 +24,25 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
-        android:allowBackup="true"
+        android:name=".KeeperApplication"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
         <activity
             android:name=".MainActivity"
+            android:enableOnBackInvokedCallback="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -59,5 +70,5 @@
             </intent-filter>
         </receiver>
 
-    </application>
+    <service android:name=".RecoveryJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/><service android:name=".GuardTile" android:icon="@drawable/ic_keeper" android:label="@string/app_name" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service></application>
 </manifest>

@@ -44,11 +44,10 @@ public final class AccessibilityUtils {
     }
 
     /**
-     * Android's AccessibilityManager returns the services that are actually bound to
-     * AccessibilityManagerService, not merely the services whose secure-setting switch is ON.
-     * This lets us distinguish:
-     *   enabled in Settings + bound   => actually working
-     *   enabled in Settings + unbound => HyperOS "unable to operate" style failure
+     * On AOSP, getEnabledAccessibilityServiceList() is backed by AccessibilityUserState.mBoundServices.
+     * It proves that Android has established a service binding; it does not prove that every
+     * feature inside the third-party service is healthy or processing events correctly.
+     * This distinguishes an enabled Settings switch from a service currently bound by Android.
      */
     public static final class BoundState {
         public final boolean reliable;
@@ -209,11 +208,81 @@ public final class AccessibilityUtils {
         return containsComponent(splitEnabled(getEnabledRaw(context)), id);
     }
 
+    /**
+     * Changes exactly one accessibility-service component in Android's enabled list.
+     * Enabling may also turn on the system-wide accessibility switch; existing service
+     * entries are preserved. Disabling never turns the global switch off or affects peers.
+     */
+    public static synchronized boolean setServiceEnabled(Context context, String id, boolean enabled) {
+        if (!hasWriteSecureSettings(context)) return false;
+        ComponentName component = ComponentName.unflattenFromString(id == null ? "" : id.trim());
+        if (component == null) return false;
+
+        try {
+            // Enabling must target a currently installed, enabled accessibility component.
+            // Disabling is allowed for stale entries too, so users can clean up removed services.
+            if (enabled) {
+                ServiceInfo service = context.getPackageManager().getServiceInfo(
+                        component, PackageManager.GET_META_DATA);
+                if (!Manifest.permission.BIND_ACCESSIBILITY_SERVICE.equals(service.permission)
+                        || !service.enabled || service.applicationInfo == null
+                        || !service.applicationInfo.enabled) {
+                    return false;
+                }
+            }
+
+            String canonicalId = component.flattenToString();
+            List<String> services = splitEnabled(getEnabledRaw(context));
+            boolean present = containsComponent(services, canonicalId);
+            boolean changed = false;
+
+            if (enabled && !present) {
+                services.add(canonicalId);
+                changed = true;
+            } else if (!enabled && present) {
+                List<String> kept = new ArrayList<>();
+                for (String current : services) {
+                    if (!sameComponent(current, canonicalId)) kept.add(current);
+                }
+                services = kept;
+                changed = true;
+            }
+
+            if (changed && !Settings.Secure.putString(context.getContentResolver(),
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, String.join(":", services))) {
+                return false;
+            }
+
+            if (enabled && Settings.Secure.getInt(context.getContentResolver(),
+                    Settings.Secure.ACCESSIBILITY_ENABLED, 0) != 1) {
+                if (!Settings.Secure.putInt(context.getContentResolver(),
+                        Settings.Secure.ACCESSIBILITY_ENABLED, 1)) {
+                    return false;
+                }
+            }
+
+            boolean settingMatches = isEnabled(context, canonicalId) == enabled;
+            boolean masterMatches = !enabled || Settings.Secure.getInt(
+                    context.getContentResolver(), Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1;
+            return settingMatches && masterMatches;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     public static BoundState getBoundState(Context context) {
         AccessibilityManager am = (AccessibilityManager) context.getSystemService(Context.ACCESSIBILITY_SERVICE);
         if (am == null) return new BoundState(false, new ArrayList<>());
 
         try {
+            // If Secure Settings says accessibility is on but the manager itself reports
+            // that its system connection is unavailable/off, do not mislabel every service
+            // as "enabled but not connected".
+            boolean globallyEnabled = Settings.Secure.getInt(context.getContentResolver(),
+                    Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1;
+            if (globallyEnabled && !am.isEnabled()) {
+                return new BoundState(false, new ArrayList<>());
+            }
             List<AccessibilityServiceInfo> infos = am.getEnabledAccessibilityServiceList(
                     AccessibilityServiceInfo.FEEDBACK_ALL_MASK);
             List<String> ids = new ArrayList<>();
@@ -242,133 +311,4 @@ public final class AccessibilityUtils {
         return labels;
     }
 
-    /** Restore selected services if HyperOS removed them from enabled_accessibility_services. */
-    public static RepairResult restoreSelected(Context context, Set<String> selected) {
-        long now = System.currentTimeMillis();
-        Prefs.setLastCheck(context, now);
-
-        RepairResult result = new RepairResult();
-        if (selected == null || selected.isEmpty()) return result;
-
-        Map<String, String> installed = installedLabels(context);
-        List<String> enabled = splitEnabled(getEnabledRaw(context));
-        Set<String> additions = new LinkedHashSet<>();
-
-        for (String wanted : selected) {
-            String installedId = findInstalledId(installed.keySet(), wanted);
-            if (installedId == null) continue;
-            if (!containsComponent(enabled, installedId)) {
-                additions.add(installedId);
-                result.missingIds.add(installedId);
-                result.missingLabels.add(safeLabel(installed.get(installedId), installedId));
-            }
-        }
-
-        if (additions.isEmpty()) return result;
-        if (!hasWriteSecureSettings(context)) {
-            result.needsPermission = true;
-            return result;
-        }
-
-        List<String> merged = new ArrayList<>(enabled);
-        for (String addition : additions) {
-            if (!containsComponent(merged, addition)) merged.add(addition);
-        }
-
-        boolean ok = Settings.Secure.putString(
-                context.getContentResolver(),
-                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-                String.join(":", merged));
-
-        if (ok) {
-            Settings.Secure.putInt(
-                    context.getContentResolver(),
-                    Settings.Secure.ACCESSIBILITY_ENABLED,
-                    1);
-            result.repaired = true;
-            Prefs.addRestore(context, result.missingLabels);
-        }
-        return result;
-    }
-
-    /**
-     * Perform the same effective action as the user manually toggling one accessibility
-     * service OFF and ON. Other accessibility services are preserved exactly as they are.
-     */
-    public static boolean restartAccessibilityService(Context context, String wantedId) {
-        if (!hasWriteSecureSettings(context)) return false;
-
-        Map<String, String> installed = installedLabels(context);
-        String target = findInstalledId(installed.keySet(), wantedId);
-        if (target == null) return false;
-
-        try {
-            List<String> before = splitEnabled(getEnabledRaw(context));
-            if (!containsComponent(before, target)) return false;
-
-            List<String> withoutTarget = new ArrayList<>();
-            for (String id : before) {
-                if (!sameComponent(id, target)) withoutTarget.add(id);
-            }
-
-            boolean offOk = Settings.Secure.putString(
-                    context.getContentResolver(),
-                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-                    String.join(":", withoutTarget));
-            if (!offOk) return false;
-
-            // If this was the only enabled accessibility service, mirror the system's OFF state.
-            if (withoutTarget.isEmpty()) {
-                Settings.Secure.putInt(
-                        context.getContentResolver(),
-                        Settings.Secure.ACCESSIBILITY_ENABLED,
-                        0);
-            }
-
-            // Give AccessibilityManagerService time to unbind the stale/dead connection.
-            SystemClock.sleep(900);
-
-            // Re-read to preserve any changes made by the user or the OS during the delay.
-            List<String> latest = splitEnabled(getEnabledRaw(context));
-            if (!containsComponent(latest, target)) latest.add(target);
-
-            boolean onOk = Settings.Secure.putString(
-                    context.getContentResolver(),
-                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-                    String.join(":", latest));
-            if (!onOk) return false;
-
-            Settings.Secure.putInt(
-                    context.getContentResolver(),
-                    Settings.Secure.ACCESSIBILITY_ENABLED,
-                    1);
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    private static String safeLabel(String label, String fallback) {
-        return (label == null || label.trim().isEmpty()) ? fallback : label;
-    }
-
-    public static String findInstalledId(Set<String> installedIds, String wanted) {
-        for (String id : installedIds) {
-            if (sameComponent(id, wanted)) return id;
-        }
-        return null;
-    }
-
-    public static final class RepairResult {
-        public boolean repaired = false;
-        public boolean needsPermission = false;
-        public final List<String> missingIds = new ArrayList<>();
-        public final List<String> missingLabels = new ArrayList<>();
-        public final List<String> restartedIds = new ArrayList<>();
-        public final List<String> restartedLabels = new ArrayList<>();
-
-        public boolean didAnything() {
-            return repaired || !restartedIds.isEmpty();
-        }
-    }
 }

@@ -5,13 +5,14 @@ plugins {
 android {
     namespace 'com.terence.accessibilitykeeper'
     compileSdk 36
+    buildFeatures { aidl true }
 
     defaultConfig {
-        applicationId 'com.terence.accessibilitykeeper'
+        applicationId 'io.github.ouisedrg.accessibilitykeeper'
         minSdk 26
         targetSdk 36
-        versionCode 7
-        versionName '0.1.6'
+        versionCode 18
+        versionName '1.0.0-alpha.11'
     }
 
     buildTypes {
@@ -26,3 +27,5 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+dependencies { implementation 'dev.rikka.shizuku:api:13.1.5'; implementation 'dev.rikka.shizuku:provider:13.1.5' }

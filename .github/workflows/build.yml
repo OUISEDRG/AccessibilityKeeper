@@ -1,0 +1,22 @@
+name: Android build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - run: |
+          mkdir -p /tmp/keeper-tests
+          javac -d /tmp/keeper-tests app/src/main/java/com/terence/accessibilitykeeper/GuardPolicy.java tests/GuardPolicyTest.java
+          java -cp /tmp/keeper-tests com.terence.accessibilitykeeper.GuardPolicyTest
+      - run: java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain --no-daemon assembleDebug assembleRelease
